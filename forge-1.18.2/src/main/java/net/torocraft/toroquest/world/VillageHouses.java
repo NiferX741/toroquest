@@ -38,9 +38,13 @@ public final class VillageHouses {
                 continue;
             }
             if (path.endsWith("/houses")) {
-                add(pattern, "toroquest:village/shop", 14);
-                add(pattern, "toroquest:village/barracks", 12);
-                add(pattern, "toroquest:village/guard_tower", 12);
+                String biome = path.split("/")[1];
+                if (!biome.equals("plains") && !biome.equals("desert") && !biome.equals("savanna") && !biome.equals("snowy") && !biome.equals("taiga")) {
+                    biome = "plains";
+                }
+                add(pattern, "toroquest:village/shop_" + biome, 14);
+                add(pattern, "toroquest:village/barracks_" + biome, 12);
+                add(pattern, "toroquest:village/guard_tower_" + biome, 12);
                 houses++;
                 ToroQuest.LOG.info("Village houses added to {} ({} pieces)", id, size(pattern));
             } else if (path.endsWith("/town_centers")) {

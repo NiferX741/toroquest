@@ -5,6 +5,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.world.gen.feature.jigsaw.JigsawPattern;
 import net.minecraft.world.gen.feature.jigsaw.JigsawPiece;
+import net.minecraft.world.gen.feature.structure.StructureFeatures;
+import net.minecraftforge.event.world.BiomeLoadingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.server.FMLServerAboutToStartEvent;
@@ -22,6 +24,23 @@ import java.util.List;
 public final class VillageHouses {
     private VillageHouses() {}
 
+    /** Snowy taiga, taiga hills and the giant taigas have no village in 1.16. Snow villages belong on the snow, taiga villages in the spruce forests. */
+    @SubscribeEvent
+    public static void biomes(BiomeLoadingEvent event) {
+        if (event.getName() == null) {
+            return;
+        }
+        String path = event.getName().getPath();
+        if (path.equals("snowy_taiga") || path.equals("snowy_taiga_hills") || path.equals("snowy_taiga_mountains")
+                || path.equals("snowy_mountains") || path.equals("ice_spikes")) {
+            event.getGeneration().getStructures().add(() -> StructureFeatures.VILLAGE_SNOWY);
+        } else if (path.equals("taiga_hills") || path.equals("taiga_mountains")
+                || path.equals("giant_tree_taiga") || path.equals("giant_tree_taiga_hills")
+                || path.equals("giant_spruce_taiga") || path.equals("giant_spruce_taiga_hills")) {
+            event.getGeneration().getStructures().add(() -> StructureFeatures.VILLAGE_TAIGA);
+        }
+    }
+
     @SubscribeEvent
     public static void attach(FMLServerAboutToStartEvent event) {
         Registry<JigsawPattern> pools = event.getServer().registryAccess().registryOrThrow(Registry.TEMPLATE_POOL_REGISTRY);
@@ -37,9 +56,13 @@ public final class VillageHouses {
                 continue;
             }
             if (path.endsWith("/houses")) {
-                add(pattern, "toroquest:village/shop", 14);
-                add(pattern, "toroquest:village/barracks", 12);
-                add(pattern, "toroquest:village/guard_tower", 12);
+                String biome = path.split("/")[1];
+                if (!biome.equals("plains") && !biome.equals("desert") && !biome.equals("savanna") && !biome.equals("snowy") && !biome.equals("taiga")) {
+                    biome = "plains";
+                }
+                add(pattern, "toroquest:village/shop_" + biome, 14);
+                add(pattern, "toroquest:village/barracks_" + biome, 12);
+                add(pattern, "toroquest:village/guard_tower_" + biome, 12);
                 houses++;
                 ToroQuest.LOG.info("Village houses added to {} ({} pieces)", id, pattern.size());
             } else if (path.endsWith("/town_centers")) {
@@ -71,6 +94,7 @@ public final class VillageHouses {
                 }
             }
             // single places the air in the template, which clears grass and plants already on the plot.
+            // Rigid keeps the castle in one piece. Terrain matching shifts each column and tears the walls apart.
             JigsawPiece piece = JigsawPiece.single(structure).apply(JigsawPattern.PlacementBehaviour.RIGID);
             Field rawField = field("rawTemplates", "field_214952_d");
             List<Pair<JigsawPiece, Integer>> raw = new ArrayList<>((List<Pair<JigsawPiece, Integer>>) rawField.get(pattern));
