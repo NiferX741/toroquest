@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="GPL-3.0-only"
+issueTrackerURL="https://github.com/ToroCraft/ToroQuest/issues"
+
+[[mods]]
+modId="toroquest"
+version="5.4.0"
+displayName="ToroQuest"
+authors="ToroCraft"
+credits="Port of ToroQuest 1.12.2-5.3 (GPLv3) for modern Forge."
+description='''Civilizations, reputation, quests, village keeps and bosses. Port of ToroCraft ToroQuest.'''
+
+[[dependencies.toroquest]]
+    modId="forge"
+    mandatory=true
+    versionRange="[40,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.toroquest]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.18.2,1.19)"
+    ordering="NONE"
+    side="BOTH"

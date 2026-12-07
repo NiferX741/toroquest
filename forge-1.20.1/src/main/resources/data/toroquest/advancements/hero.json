@@ -1,0 +1,14 @@
+{
+  "parent": "toroquest:ally",
+  "display": {
+    "icon": { "item": "minecraft:nether_star" },
+    "title": { "translate": "advancements.toroquest.hero.title" },
+    "description": { "translate": "advancements.toroquest.hero.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}

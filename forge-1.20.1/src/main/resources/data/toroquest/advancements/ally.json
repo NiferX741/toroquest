@@ -1,0 +1,14 @@
+{
+  "parent": "toroquest:friend",
+  "display": {
+    "icon": { "item": "minecraft:diamond" },
+    "title": { "translate": "advancements.toroquest.ally.title" },
+    "description": { "translate": "advancements.toroquest.ally.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}

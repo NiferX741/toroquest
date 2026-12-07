@@ -1,0 +1,14 @@
+{
+  "parent": "toroquest:root",
+  "display": {
+    "icon": { "item": "minecraft:golden_sword" },
+    "title": { "translate": "advancements.toroquest.village_lord.title" },
+    "description": { "translate": "advancements.toroquest.village_lord.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}

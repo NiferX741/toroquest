@@ -1,0 +1,14 @@
+{
+  
+  "display": {
+    "icon": { "item": "minecraft:emerald" },
+    "title": { "translate": "advancements.toroquest.root.title" },
+    "description": { "translate": "advancements.toroquest.root.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}

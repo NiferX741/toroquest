@@ -1,0 +1,111 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.77'
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+apply plugin: 'maven-publish'
+
+version = '5.4.0'
+group = 'net.torocraft.toroquest'
+archivesBaseName = 'toroquest-1.16.5'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.16.5'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            mods {
+                toroquest {
+                    source sourceSets.main
+                }
+            }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            args '--nogui'
+            mods {
+                toroquest {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.16.5-36.2.42'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+}
+
+processResources {
+    exclude '**/*.xcf'
+    exclude 'assets/toroquest/textures/items/**'
+}
+
+// Forge 1.16.5 runs SRG names. build/libs stays in official names; the playable jar is build/reobfJar.
+jar.finalizedBy('reobfJar')
+
+// Gradle writes zip entries with a data descriptor and a local size of 0.
+// Java 8's ZipFileSystem then fails while inflating them
+// ("Unexpected end of ZLIB input stream"), so textures and structure files
+// never load. Store every entry with its real size in the local header.
+tasks.matching { it.name == 'reobfJar' }.configureEach {
+    doLast {
+        def src = file("${buildDir}/reobfJar/output.jar")
+        def tmp = file("${buildDir}/reobfJar/output-stored.jar")
+        def fs = java.nio.file.FileSystems.newFileSystem(java.net.URI.create('jar:' + src.toURI()), [:])
+        try {
+            def out = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(tmp)))
+            try {
+                java.nio.file.Files.walk(fs.getPath('/')).withCloseable { walker ->
+                    walker.filter { p -> !java.nio.file.Files.isDirectory(p) }
+                        .sorted()
+                        .forEach { p ->
+                            def rel = p.toString().replace('\\', '/')
+                            if (rel.startsWith('/')) {
+                                rel = rel.substring(1)
+                            }
+                            def bytes = java.nio.file.Files.readAllBytes(p)
+                            def crc = new java.util.zip.CRC32()
+                            crc.update(bytes)
+                            def entry = new java.util.zip.ZipEntry(rel)
+                            entry.method = java.util.zip.ZipEntry.STORED
+                            entry.size = bytes.length
+                            entry.compressedSize = bytes.length
+                            entry.crc = crc.value
+                            entry.time = 0L
+                            out.putNextEntry(entry)
+                            out.write(bytes)
+                            out.closeEntry()
+                        }
+                }
+            } finally {
+                out.close()
+            }
+        } finally {
+            fs.close()
+        }
+        java.nio.file.Files.move(tmp.toPath(), src.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}

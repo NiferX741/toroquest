@@ -1,0 +1,14 @@
+{
+  "parent": "toroquest:root",
+  "display": {
+    "icon": { "item": "minecraft:blaze_rod" },
+    "title": { "translate": "advancements.toroquest.mage.title" },
+    "description": { "translate": "advancements.toroquest.mage.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}

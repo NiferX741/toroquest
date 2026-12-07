@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "toroquest:block/torospawnerblock"
+    }
+  }
+}

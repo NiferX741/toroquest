@@ -1,0 +1,14 @@
+{
+  "parent": "toroquest:first_quest",
+  "display": {
+    "icon": { "item": "minecraft:iron_sword" },
+    "title": { "translate": "advancements.toroquest.bounty_hunter.title" },
+    "description": { "translate": "advancements.toroquest.bounty_hunter.title" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "code": { "trigger": "minecraft:impossible" }
+  }
+}
