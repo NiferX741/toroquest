@@ -28,10 +28,12 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import net.torocraft.toroquest.civilization.CivWorldData;
 import net.torocraft.toroquest.civilization.PlayerCiv;
 import net.torocraft.toroquest.civilization.Province;
+import net.torocraft.toroquest.entity.BasEntity;
 import net.torocraft.toroquest.entity.GuardEntity;
 import net.torocraft.toroquest.entity.LordEntity;
 import net.torocraft.toroquest.entity.SentryEntity;
 import net.torocraft.toroquest.entity.ShopkeeperEntity;
+import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.quest.Advancements;
 import net.torocraft.toroquest.quest.QuestLogic;
 import net.torocraft.toroquest.world.WorldGen;
@@ -82,8 +84,8 @@ public class GameEvents {
     @SubscribeEvent
     public void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getLevel() instanceof ServerLevel level)) return;
-        if (event.getEntity() instanceof GuardEntity guard) {
-            if (!guard.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) return;
+        if (event.getEntity() instanceof GuardEntity guard && !(guard instanceof BasEntity)) {
+            if (!guard.needsDressing()) return;
             Province province = Province.at(level, guard.blockPosition());
             if (guard.getCivilization() == null && province != null) guard.setCivilization(province.civilization);
             guard.equipGuard();
@@ -160,6 +162,17 @@ public class GameEvents {
         }
     }
 
+    public void cured(net.minecraftforge.event.entity.living.LivingConversionEvent.Post event) {
+        ShopkeeperEntity.restore(event.getEntity(), event.getOutcome());
+    }
+
+    public void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (!(event.getNewTarget() instanceof ToroEntity toro) || !toro.isTame()) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.animal.golem.IronGolem) {
+            event.setNewTarget(null);
+        }
+    }
+
     @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -230,9 +243,12 @@ public class GameEvents {
         return false;
     }
 
-    @SubscribeEvent
-    public void breed(BabyEntitySpawnEvent event) {
-        if (!Config.animalsAffectRep()) return;
+    public boolean breed(BabyEntitySpawnEvent event) {
+        if (event.getParentA().getClass() == net.minecraft.world.entity.animal.cow.Cow.class
+                && event.getParentB().getClass() == net.minecraft.world.entity.animal.cow.Cow.class) {
+            return false;
+        }
+        if (!Config.animalsAffectRep()) return true;
         if (event.getCausedByPlayer() instanceof ServerPlayer player && event.getParentA() instanceof Animal) {
             Province province = Province.at(player.level(), event.getParentA().blockPosition());
             if (province != null) {
@@ -242,6 +258,7 @@ public class GameEvents {
                 });
             }
         }
+        return true;
     }
 
     private record Pending(net.minecraft.resources.ResourceKey<Level> dimension, int chunkX, int chunkZ) {}

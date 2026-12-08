@@ -14,6 +14,7 @@ public class ToroModel extends EntityModel<ToroEntity> {
     private final ModelRenderer leg2;
     private final ModelRenderer leg3;
     private final ModelRenderer leg4;
+    private final ModelRenderer saddle;
 
     public ToroModel() {
         texWidth = 100;
@@ -32,6 +33,18 @@ public class ToroModel extends EntityModel<ToroEntity> {
         body.texOffs(0, 49);
         body.addBox(-6, 0, -12, 12, 24, 15);
         body.setPos(0, 1, 0);
+        saddle = new ModelRenderer(this, 64, 0);
+        saddle.addBox(-4.0F, -7.0F, 4.05F, 8, 12, 2);
+        saddle.texOffs(64, 18);
+        saddle.addBox(-4.0F, 4.0F, 4.05F, 8, 2, 4);
+        saddle.texOffs(64, 26);
+        saddle.addBox(-1.5F, -9.0F, 4.05F, 3, 2, 4);
+        saddle.texOffs(64, 32);
+        saddle.addBox(-5.2F, -5.0F, 0.5F, 1, 8, 4);
+        saddle.texOffs(80, 32);
+        saddle.addBox(4.2F, -5.0F, 0.5F, 1, 8, 4);
+        saddle.visible = false;
+        body.addChild(saddle);
         leg1 = leg(-3.8F, 20);
         leg2 = leg(3.8F, 20);
         leg3 = leg(-4, -8);
@@ -53,6 +66,7 @@ public class ToroModel extends EntityModel<ToroEntity> {
         head.z = -15;
         body.xRot = ((float) Math.PI / 2F);
         body.y = 1;
+        saddle.visible = entity.isSaddled();
         leg1.xRot = MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
         leg2.xRot = MathHelper.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;
         leg3.xRot = MathHelper.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount;

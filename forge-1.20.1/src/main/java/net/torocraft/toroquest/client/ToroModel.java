@@ -36,9 +36,15 @@ public class ToroModel extends EntityModel<ToroEntity> {
         head.addOrReplaceChild("horns", CubeListBuilder.create()
                 .texOffs(36, 0).addBox(-6, -16, -3, 1, 10, 1)
                 .texOffs(36, 0).addBox(5, -16, -3, 1, 10, 1), PartPose.offsetAndRotation(0, 0, 0, 0.5f, 0, 0));
-        root.addOrReplaceChild("body", CubeListBuilder.create()
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 18).addBox(-7, -15, -12, 14, 15, 16)
                 .texOffs(0, 49).addBox(-6, 0, -12, 12, 24, 15), PartPose.offset(0, 1, 0));
+        body.addOrReplaceChild("saddle", CubeListBuilder.create()
+                .texOffs(64, 0).addBox(-4.0F, -7.0F, 4.05F, 8, 12, 2)
+                .texOffs(64, 18).addBox(-4.0F, 4.0F, 4.05F, 8, 2, 4)
+                .texOffs(64, 26).addBox(-1.5F, -9.0F, 4.05F, 3, 2, 4)
+                .texOffs(64, 32).addBox(-5.2F, -5.0F, 0.5F, 1, 8, 4)
+                .texOffs(80, 32).addBox(4.2F, -5.0F, 0.5F, 1, 8, 4), PartPose.ZERO);
         CubeListBuilder leg = CubeListBuilder.create().texOffs(40, 0).addBox(-2, 0, -2, 4, 12, 4);
         root.addOrReplaceChild("leg1", leg, PartPose.offset(-3.8f, 12, 20));
         root.addOrReplaceChild("leg2", leg, PartPose.offset(3.8f, 12, 20));
@@ -55,6 +61,7 @@ public class ToroModel extends EntityModel<ToroEntity> {
         head.z = -15;
         body.xRot = ((float) Math.PI / 2F);
         body.y = 1;
+        body.getChild("saddle").visible = entity.isSaddled();
         leg1.xRot = Mth.cos(limbSwing * 0.6662f) * 1.4f * limbSwingAmount;
         leg2.xRot = Mth.cos(limbSwing * 0.6662f + (float) Math.PI) * 1.4f * limbSwingAmount;
         leg3.xRot = Mth.cos(limbSwing * 0.6662f + (float) Math.PI) * 1.4f * limbSwingAmount;

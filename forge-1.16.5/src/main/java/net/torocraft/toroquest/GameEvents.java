@@ -8,6 +8,7 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.entity.passive.CowEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -19,6 +20,8 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -27,10 +30,12 @@ import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import net.torocraft.toroquest.civilization.CivWorldData;
 import net.torocraft.toroquest.civilization.PlayerCiv;
 import net.torocraft.toroquest.civilization.Province;
+import net.torocraft.toroquest.entity.BasEntity;
 import net.torocraft.toroquest.entity.GuardEntity;
 import net.torocraft.toroquest.entity.LordEntity;
 import net.torocraft.toroquest.entity.SentryEntity;
 import net.torocraft.toroquest.entity.ShopkeeperEntity;
+import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.quest.Advancements;
 import net.torocraft.toroquest.quest.QuestLogic;
 import net.torocraft.toroquest.world.WorldGen;
@@ -122,9 +127,9 @@ public class GameEvents {
     public void join(EntityJoinWorldEvent event) {
         if (event.getWorld().isClientSide() || !(event.getWorld() instanceof ServerWorld)) return;
         ServerWorld level = (ServerWorld) event.getWorld();
-        if (event.getEntity() instanceof GuardEntity) {
+        if (event.getEntity() instanceof GuardEntity && !(event.getEntity() instanceof BasEntity)) {
             GuardEntity guard = (GuardEntity) event.getEntity();
-            if (!guard.getItemBySlot(EquipmentSlotType.HEAD).isEmpty()) return;
+            if (!guard.needsDressing()) return;
             Province province = Province.at(level, guard.blockPosition());
             if (guard.getCivilization() == null && province != null) guard.setCivilization(province.civilization);
             guard.equipGuard();
@@ -167,6 +172,14 @@ public class GameEvents {
             WorldGen.spawn(level, ModEntities.VAMPIRE_BAT.get(), WorldGen.surface(level, pos).above(2), null);
         } else if (!level.isNight() && player.getRandom().nextInt(4) == 0) {
             WorldGen.spawn(level, ModEntities.TORO.get(), WorldGen.surface(level, pos), null);
+        }
+    }
+
+    @SubscribeEvent
+    public void target(LivingSetAttackTargetEvent event) {
+        if (!(event.getTarget() instanceof ToroEntity) || !((ToroEntity) event.getTarget()).isTame()) return;
+        if (event.getEntity() instanceof net.minecraft.entity.passive.IronGolemEntity) {
+            ((net.minecraft.entity.passive.IronGolemEntity) event.getEntity()).setTarget(null);
         }
     }
 
@@ -240,7 +253,16 @@ public class GameEvents {
     }
 
     @SubscribeEvent
+    public void cured(LivingConversionEvent.Post event) {
+        ShopkeeperEntity.restore((net.minecraft.entity.LivingEntity) event.getEntity(), event.getOutcome());
+    }
+
+    @SubscribeEvent
     public void breed(BabyEntitySpawnEvent event) {
+        if (event.getParentA().getClass() == CowEntity.class && event.getParentB().getClass() == CowEntity.class) {
+            event.setCanceled(true);
+            return;
+        }
         if (!Config.animalsAffectRep()) return;
         if (event.getCausedByPlayer() instanceof ServerPlayerEntity && event.getParentA() instanceof AnimalEntity) { ServerPlayerEntity player = (ServerPlayerEntity) event.getCausedByPlayer();
             Province province = Province.at((ServerWorld) player.level, event.getParentA().blockPosition());

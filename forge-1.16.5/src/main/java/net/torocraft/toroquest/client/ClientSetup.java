@@ -21,6 +21,7 @@ import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.TickEvent;
 import net.torocraft.toroquest.ModEntities;
 import net.torocraft.toroquest.ModMenus;
 import net.torocraft.toroquest.ToroQuest;
@@ -38,10 +39,12 @@ import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.civilization.CivilizationType;
 import net.torocraft.toroquest.entity.VampireBatEntity;
 import net.torocraft.toroquest.network.ClientCivState;
+import net.torocraft.toroquest.network.ModNetwork;
 
 @Mod.EventBusSubscriber(modid = ToroQuest.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
     private static final ResourceLocation GUARD = new ResourceLocation(ToroQuest.MODID, "textures/entity/guard/guard.png");
+    private static final ResourceLocation SENTRY = new ResourceLocation(ToroQuest.MODID, "textures/entity/sentry/sentry.png");
     private static final ResourceLocation MAGE = new ResourceLocation(ToroQuest.MODID, "textures/entity/mage/mage.png");
     private static final ResourceLocation TORO_TEX = new ResourceLocation(ToroQuest.MODID, "textures/entity/toro/toro.png");
     private static final ResourceLocation EYE_TEX = new ResourceLocation(ToroQuest.MODID, "textures/entity/monolitheye.png");
@@ -57,7 +60,7 @@ public final class ClientSetup {
         // A renderer registered inside enqueueWork is absent, and drawing that entity NPEs.
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.GUARD.get(), GuardRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.LORD.get(), m -> new BipedTex<>(m, new SizedBiped<>(64), GUARD, 1F));
-        RenderingRegistry.registerEntityRenderingHandler(ModEntities.SENTRY.get(), m -> new BipedTex<>(m, new SizedBiped<>(64), GUARD, 1F));
+        RenderingRegistry.registerEntityRenderingHandler(ModEntities.SENTRY.get(), m -> new BipedTex<>(m, new SizedBiped<>(64), SENTRY, 1F));
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.FUGITIVE.get(), FugitiveRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.RAINBOW_GUARD.get(), m -> new BipedTex<>(m, new RainbowModel<>(), GUARD, 1F));
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.RAINBOW_KING.get(), m -> new BipedTex<>(m, new RainbowModel<>(), GUARD, 2F));
@@ -152,7 +155,8 @@ public final class ClientSetup {
 
         @Override
         protected void scale(ToroEntity entity, MatrixStack pose, float partial) {
-            pose.scale(1.35F, 1.35F, 1.35F);
+            float size = entity.isBaby() ? 0.675F : 1.35F;
+            pose.scale(size, size, size);
         }
     }
 
@@ -218,6 +222,24 @@ public final class ClientSetup {
         @Override
         protected void scale(ShopkeeperEntity entity, MatrixStack pose, float partial) {
             pose.scale(0.9375F, 0.9375F, 0.9375F);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = ToroQuest.MODID, value = Dist.CLIENT)
+    public static class Ride {
+        private static boolean jumpWasDown;
+
+        @SubscribeEvent
+        public static void tick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.START) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return;
+            boolean jump = mc.options.keyJump.isDown();
+            if (jump && !jumpWasDown && mc.player.getVehicle() instanceof ToroEntity) {
+                ((ToroEntity) mc.player.getVehicle()).tryMountedCharge();
+                ModNetwork.sendCharge();
+            }
+            jumpWasDown = jump;
         }
     }
 

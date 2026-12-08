@@ -21,6 +21,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -41,6 +42,7 @@ import net.torocraft.toroquest.entity.ShopkeeperEntity;
 import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.entity.VampireBatEntity;
 import net.torocraft.toroquest.network.ClientCivState;
+import net.torocraft.toroquest.network.ModNetwork;
 
 @Mod.EventBusSubscriber(modid = ToroQuest.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
@@ -52,6 +54,7 @@ public final class ClientSetup {
     public static final ModelLayerLocation BAT_LAYER = new ModelLayerLocation(new ResourceLocation(ToroQuest.MODID, "vampire_bat"), "main");
     public static final ModelLayerLocation BIPED_LAYER = new ModelLayerLocation(new ResourceLocation(ToroQuest.MODID, "biped"), "main");
     private static final ResourceLocation GUARD = new ResourceLocation(ToroQuest.MODID, "textures/entity/guard/guard.png");
+    private static final ResourceLocation SENTRY = new ResourceLocation(ToroQuest.MODID, "textures/entity/sentry/sentry.png");
     private static final ResourceLocation MAGE = new ResourceLocation(ToroQuest.MODID, "textures/entity/mage/mage.png");
     private static final ResourceLocation TORO_TEX = new ResourceLocation(ToroQuest.MODID, "textures/entity/toro/toro.png");
     private static final ResourceLocation EYE_TEX = new ResourceLocation(ToroQuest.MODID, "textures/entity/monolitheye.png");
@@ -81,7 +84,7 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GUARD.get(), ctx -> armored(ctx, new GuardModel(ctx.bakeLayer(GUARD_LAYER)), GUARD, 0.5f));
         event.registerEntityRenderer(ModEntities.LORD.get(), ctx -> armored(ctx, new HumanoidModel<LordEntity>(ctx.bakeLayer(BIPED_LAYER)), GUARD, 0.5f));
-        event.registerEntityRenderer(ModEntities.SENTRY.get(), ctx -> armored(ctx, new HumanoidModel<SentryEntity>(ctx.bakeLayer(BIPED_LAYER)), GUARD, 0.5f));
+        event.registerEntityRenderer(ModEntities.SENTRY.get(), ctx -> armored(ctx, new HumanoidModel<SentryEntity>(ctx.bakeLayer(BIPED_LAYER)), SENTRY, 0.5f));
         event.registerEntityRenderer(ModEntities.RAINBOW_GUARD.get(), ctx -> armored(ctx, new RainbowModel<RainbowGuardEntity>(ctx.bakeLayer(RAINBOW_LAYER)), GUARD, 0.5f));
         event.registerEntityRenderer(ModEntities.RAINBOW_KING.get(), ctx -> new HumanoidMobRenderer<RainbowKingEntity, RainbowModel<RainbowKingEntity>>(ctx, new RainbowModel<>(ctx.bakeLayer(RAINBOW_LAYER)), 0.5f) {
             { addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)), new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)), ctx.getModelManager())); }
@@ -99,7 +102,10 @@ public final class ClientSetup {
         });
         event.registerEntityRenderer(ModEntities.TORO.get(), ctx -> new MobRenderer<>(ctx, new ToroModel(ctx.bakeLayer(TORO)), 0.8f) {
             @Override public ResourceLocation getTextureLocation(ToroEntity entity) { return TORO_TEX; }
-            @Override protected void scale(ToroEntity entity, PoseStack pose, float partial) { pose.scale(1.35f, 1.35f, 1.35f); }
+            @Override protected void scale(ToroEntity entity, PoseStack pose, float partial) {
+                float size = entity.isBaby() ? 0.675f : 1.35f;
+                pose.scale(size, size, size);
+            }
         });
         event.registerEntityRenderer(ModEntities.MONOLITH_EYE.get(), ctx -> new MobRenderer<>(ctx, new MonolithEyeModel(ctx.bakeLayer(EYE)), 0.6f) {
             @Override public ResourceLocation getTextureLocation(MonolithEyeEntity entity) { return EYE_TEX; }
@@ -137,6 +143,24 @@ public final class ClientSetup {
                 return texture;
             }
         };
+    }
+
+    @Mod.EventBusSubscriber(modid = ToroQuest.MODID, value = Dist.CLIENT)
+    public static class Ride {
+        private static boolean jumpWasDown;
+
+        @SubscribeEvent
+        public static void tick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.START) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return;
+            boolean jump = mc.options.keyJump.isDown();
+            if (jump && !jumpWasDown && mc.player.getVehicle() instanceof ToroEntity) {
+                ((ToroEntity) mc.player.getVehicle()).tryMountedCharge();
+                ModNetwork.sendCharge();
+            }
+            jumpWasDown = jump;
+        }
     }
 
     @Mod.EventBusSubscriber(modid = ToroQuest.MODID, value = Dist.CLIENT)

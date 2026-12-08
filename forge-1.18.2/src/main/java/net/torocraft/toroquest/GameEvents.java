@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +20,8 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -27,10 +30,12 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import net.torocraft.toroquest.civilization.CivWorldData;
 import net.torocraft.toroquest.civilization.PlayerCiv;
 import net.torocraft.toroquest.civilization.Province;
+import net.torocraft.toroquest.entity.BasEntity;
 import net.torocraft.toroquest.entity.GuardEntity;
 import net.torocraft.toroquest.entity.LordEntity;
 import net.torocraft.toroquest.entity.SentryEntity;
 import net.torocraft.toroquest.entity.ShopkeeperEntity;
+import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.quest.Advancements;
 import net.torocraft.toroquest.quest.QuestLogic;
 import net.torocraft.toroquest.world.WorldGen;
@@ -84,8 +89,8 @@ public class GameEvents {
     @SubscribeEvent
     public void join(EntityJoinWorldEvent event) {
         if (event.getWorld().isClientSide() || !(event.getWorld() instanceof ServerLevel level)) return;
-        if (event.getEntity() instanceof GuardEntity guard) {
-            if (!guard.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) return;
+        if (event.getEntity() instanceof GuardEntity guard && !(guard instanceof BasEntity)) {
+            if (!guard.needsDressing()) return;
             Province province = Province.at(level, guard.blockPosition());
             if (guard.getCivilization() == null && province != null) guard.setCivilization(province.civilization);
             guard.equipGuard();
@@ -165,6 +170,14 @@ public class GameEvents {
     }
 
     @SubscribeEvent
+    public void target(LivingSetAttackTargetEvent event) {
+        if (!(event.getTarget() instanceof ToroEntity toro) || !toro.isTame()) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.animal.IronGolem golem) {
+            golem.setTarget(null);
+        }
+    }
+
+    @SubscribeEvent
     public void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player) {
             PlayerCiv.sync(player);
@@ -234,7 +247,16 @@ public class GameEvents {
     }
 
     @SubscribeEvent
+    public void cured(LivingConversionEvent.Post event) {
+        ShopkeeperEntity.restore((net.minecraft.world.entity.LivingEntity) event.getEntity(), event.getOutcome());
+    }
+
+    @SubscribeEvent
     public void breed(BabyEntitySpawnEvent event) {
+        if (event.getParentA().getClass() == Cow.class && event.getParentB().getClass() == Cow.class) {
+            event.setCanceled(true);
+            return;
+        }
         if (!Config.animalsAffectRep()) return;
         if (event.getCausedByPlayer() instanceof ServerPlayer player && event.getParentA() instanceof Animal) {
             Province province = Province.at(((net.minecraft.server.level.ServerLevel) player.level), event.getParentA().blockPosition());

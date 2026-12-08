@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
@@ -129,6 +130,7 @@ public class CivNpc extends PathfinderMob implements CivMember {
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, PathfinderMob.class, 8, true, false,
                 (mob, level) -> mob instanceof Enemy && !(mob instanceof CivMember)));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, CivNpc.class, 10, true, false, (mob, level) -> {
+            if (mob instanceof ToroEntity toro && toro.isTame()) return false;
             if (!(mob instanceof CivMember member) || member == this) return false;
             CivilizationType mine = getCivilization();
             CivilizationType theirs = member.getCivilization();
@@ -139,18 +141,38 @@ public class CivNpc extends PathfinderMob implements CivMember {
         }
     }
 
+    /** Diamond sword and shield, no armor, so the tunic stays visible. */
     public void equipGuard() {
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-        setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
-        CivilizationType civ = getCivilization();
-        if (civ != null) {
-            chest.set(DataComponents.DYED_COLOR, new DyedItemColor(civ.color));
-        }
-        setItemSlot(EquipmentSlot.CHEST, chest);
+        setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+        setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setDropChance(slot, 0.02f);
         }
+    }
+
+    protected ItemStack dyedLeather(Item item) {
+        ItemStack stack = new ItemStack(item);
+        CivilizationType civ = getCivilization();
+        if (civ != null) {
+            stack.set(DataComponents.DYED_COLOR, new DyedItemColor(civ.color));
+        }
+        return stack;
+    }
+
+    /** Naked, or still wearing the old shared iron-and-leather kit. */
+    public boolean needsDressing() {
+        boolean naked = getItemBySlot(EquipmentSlot.HEAD).isEmpty() && getItemBySlot(EquipmentSlot.MAINHAND).isEmpty();
+        boolean shared = getItemBySlot(EquipmentSlot.MAINHAND).getItem() == Items.IRON_SWORD
+                && getItemBySlot(EquipmentSlot.HEAD).getItem() == Items.IRON_HELMET
+                && getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.LEATHER_CHESTPLATE
+                && getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+                && getItemBySlot(EquipmentSlot.FEET).isEmpty()
+                && getItemBySlot(EquipmentSlot.OFFHAND).isEmpty();
+        return naked || shared;
     }
 
     public void equipRoyal() {
@@ -164,8 +186,20 @@ public class CivNpc extends PathfinderMob implements CivMember {
     }
 
     @Override
+    public void setTarget(net.minecraft.world.entity.LivingEntity target) {
+        if (!(this instanceof ToroEntity) && target instanceof ToroEntity toro && toro.isTame()) {
+            super.setTarget(null);
+            return;
+        }
+        super.setTarget(target);
+    }
+
+    @Override
     public void aiStep() {
         super.aiStep();
+        if (!(this instanceof ToroEntity) && getTarget() instanceof ToroEntity toro && toro.isTame()) {
+            setTarget(null);
+        }
         if (!level().isClientSide() && getTarget() instanceof Player player && !isFoe(player) && !(this instanceof RainbowGuardEntity) && !(this instanceof RainbowKingEntity)) {
             setTarget(null);
         }

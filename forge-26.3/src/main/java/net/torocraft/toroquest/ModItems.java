@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.torocraft.toroquest.item.ToroHelmetItem;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -57,7 +58,7 @@ public final class ModItems {
     public static final RegistryObject<Item> REINFORCED_CHESTPLATE = piece("reinforced_diamond_chestplate", REINFORCED, ArmorType.CHESTPLATE);
     public static final RegistryObject<Item> REINFORCED_LEGGINGS = piece("reinforced_diamond_leggings", REINFORCED, ArmorType.LEGGINGS);
     public static final RegistryObject<Item> REINFORCED_BOOTS = piece("reinforced_diamond_boots", REINFORCED, ArmorType.BOOTS);
-    public static final RegistryObject<Item> TORO_HELMET = piece("toro_armor_helmet", TORO, ArmorType.HELMET);
+    public static final RegistryObject<Item> TORO_HELMET = ITEMS.register("toro_armor_helmet", () -> new ToroHelmetItem(props("toro_armor_helmet").humanoidArmor(TORO, ArmorType.HELMET)));
     public static final RegistryObject<Item> TORO_CHESTPLATE = piece("toro_armor_chestplate", TORO, ArmorType.CHESTPLATE);
     public static final RegistryObject<Item> TORO_LEGGINGS = piece("toro_armor_leggings", TORO, ArmorType.LEGGINGS);
     public static final RegistryObject<Item> TORO_BOOTS = piece("toro_armor_boots", TORO, ArmorType.BOOTS);

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,11 +23,14 @@ import net.torocraft.toroquest.civilization.CivilizationType;
 import net.torocraft.toroquest.ModEntities;
 import net.torocraft.toroquest.ModMenus;
 import net.torocraft.toroquest.ToroQuest;
+import net.torocraft.toroquest.entity.ToroEntity;
 import net.torocraft.toroquest.network.ClientCivState;
+import net.torocraft.toroquest.network.ModNetwork;
 
 @Mod.EventBusSubscriber(modid = ToroQuest.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
     private static final Identifier GUARD = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/guard/guard.png");
+    private static final Identifier SENTRY = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/sentry/sentry.png");
     private static final Identifier MAGE = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/mage/mage.png");
     private static final Identifier TORO_TEX = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/toro/toro.png");
     private static final Identifier EYE_TEX = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/monolitheye.png");
@@ -34,18 +38,32 @@ public final class ClientSetup {
     private static final Identifier SKELETON = Identifier.withDefaultNamespace("textures/entity/skeleton/skeleton.png");
     private static final Identifier VILLAGER = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 
+    private static boolean jumpWasDown;
+
     private ClientSetup() {}
 
     @SubscribeEvent
     public static void client(FMLClientSetupEvent event) {
+        TickEvent.ClientTickEvent.Pre.BUS.addListener(ClientSetup::rideTick);
         event.enqueueWork(() -> MenuScreens.register(ModMenus.LORD.get(), LordScreen::new));
+    }
+
+    private static void rideTick(TickEvent.ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        boolean jump = mc.options.keyJump.isDown();
+        if (jump && !jumpWasDown && mc.player.getVehicle() instanceof ToroEntity toro) {
+            toro.tryMountedCharge();
+            ModNetwork.sendCharge();
+        }
+        jumpWasDown = jump;
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GUARD.get(), ctx -> new TqRenderer<>(ctx, GUARD));
         event.registerEntityRenderer(ModEntities.LORD.get(), ctx -> new TqRenderer<>(ctx, GUARD));
-        event.registerEntityRenderer(ModEntities.SENTRY.get(), ctx -> new TqRenderer<>(ctx, GUARD));
+        event.registerEntityRenderer(ModEntities.SENTRY.get(), ctx -> new TqRenderer<>(ctx, SENTRY));
         event.registerEntityRenderer(ModEntities.FUGITIVE.get(), ctx -> new TqRenderer<>(ctx, GUARD));
         event.registerEntityRenderer(ModEntities.RAINBOW_GUARD.get(), ctx -> new TqRenderer<>(ctx, GUARD));
         event.registerEntityRenderer(ModEntities.RAINBOW_KING.get(), ctx -> new TqRenderer<>(ctx, GUARD));

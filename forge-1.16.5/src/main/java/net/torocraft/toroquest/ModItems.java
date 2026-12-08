@@ -23,6 +23,7 @@ import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.fml.RegistryObject;
+import net.torocraft.toroquest.item.ToroHelmetItem;
 import net.torocraft.toroquest.item.TorchArrowItem;
 
 import java.util.function.Supplier;
@@ -54,7 +55,7 @@ public final class ModItems {
     public static final RegistryObject<Item> REINFORCED_CHESTPLATE = armor("reinforced_diamond_chestplate", REINFORCED, EquipmentSlotType.CHEST);
     public static final RegistryObject<Item> REINFORCED_LEGGINGS = armor("reinforced_diamond_leggings", REINFORCED, EquipmentSlotType.LEGS);
     public static final RegistryObject<Item> REINFORCED_BOOTS = armor("reinforced_diamond_boots", REINFORCED, EquipmentSlotType.FEET);
-    public static final RegistryObject<Item> TORO_HELMET = armor("toro_armor_helmet", TORO, EquipmentSlotType.HEAD);
+    public static final RegistryObject<Item> TORO_HELMET = ITEMS.register("toro_armor_helmet", () -> new ToroHelmetItem(TORO, EquipmentSlotType.HEAD, new Item.Properties().tab(ModTabs.TAB)));
     public static final RegistryObject<Item> TORO_CHESTPLATE = armor("toro_armor_chestplate", TORO, EquipmentSlotType.CHEST);
     public static final RegistryObject<Item> TORO_LEGGINGS = armor("toro_armor_leggings", TORO, EquipmentSlotType.LEGS);
     public static final RegistryObject<Item> TORO_BOOTS = armor("toro_armor_boots", TORO, EquipmentSlotType.FEET);

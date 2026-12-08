@@ -11,6 +11,7 @@ import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.PacketDistributor;
 import net.torocraft.toroquest.ToroQuest;
+import net.torocraft.toroquest.entity.ToroEntity;
 
 public final class ModNetwork {
     @SuppressWarnings("unchecked")
@@ -21,6 +22,8 @@ public final class ModNetwork {
             .play()
             .clientbound()
             .addMain(SyncCivPacket.TYPE, SyncCivPacket.STREAM_CODEC, SyncCivPacket::handle)
+            .serverbound()
+            .addMain(ChargePacket.TYPE, ChargePacket.STREAM_CODEC, ChargePacket::handle)
             .build();
 
     private ModNetwork() {}
@@ -31,6 +34,10 @@ public final class ModNetwork {
 
     public static void sendCiv(ServerPlayer player, CompoundTag tag) {
         CHANNEL.send(new SyncCivPacket(tag), PacketDistributor.PLAYER.with(player));
+    }
+
+    public static void sendCharge() {
+        CHANNEL.send(new ChargePacket(), PacketDistributor.SERVER.noArg());
     }
 
     public record SyncCivPacket(CompoundTag tag) implements CustomPacketPayload {
@@ -49,6 +56,25 @@ public final class ModNetwork {
 
         public static void handle(SyncCivPacket msg, CustomPayloadEvent.Context ctx) {
             ctx.enqueueWork(() -> ClientCivState.read(msg.tag()));
+        }
+    }
+
+    public record ChargePacket() implements CustomPacketPayload {
+        public static final Type<ChargePacket> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ToroQuest.MODID, "toro_charge"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChargePacket> STREAM_CODEC = StreamCodec.unit(new ChargePacket());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        public static void handle(ChargePacket msg, CustomPayloadEvent.Context ctx) {
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null && player.getVehicle() instanceof ToroEntity toro) {
+                    toro.tryMountedCharge();
+                }
+            });
         }
     }
 }

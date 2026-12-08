@@ -37,6 +37,9 @@ public class ToroQuest {
         net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.addListener(events::broke);
         net.minecraftforge.event.server.ServerAboutToStartEvent.BUS.addListener(net.torocraft.toroquest.world.VillageHouses::attach);
         net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS.addListener(events::join);
+        net.minecraftforge.event.entity.living.LivingChangeTargetEvent.BUS.addListener(events::target);
+        net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS.addListener(events::cured);
+        net.minecraftforge.event.entity.living.BabyEntitySpawnEvent.BUS.addListener(events::breed);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

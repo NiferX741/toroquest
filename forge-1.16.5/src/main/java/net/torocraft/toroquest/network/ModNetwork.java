@@ -9,6 +9,7 @@ import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.PacketDistributor;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 import net.torocraft.toroquest.ToroQuest;
+import net.torocraft.toroquest.entity.ToroEntity;
 
 import java.util.Optional;
 
@@ -23,6 +24,11 @@ public final class ModNetwork {
 
     public static void init() {
         CHANNEL.registerMessage(id++, SyncCivPacket.class, SyncCivPacket::encode, SyncCivPacket::decode, SyncCivPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, ChargePacket.class, ChargePacket::encode, ChargePacket::decode, ChargePacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static void sendCharge() {
+        CHANNEL.sendToServer(new ChargePacket());
     }
 
     public static void sendCiv(ServerPlayerEntity player, CompoundNBT tag) {
@@ -47,6 +53,25 @@ public final class ModNetwork {
 
         public static void handle(SyncCivPacket msg, java.util.function.Supplier<net.minecraftforge.fml.network.NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> ClientCivState.read(msg.tag));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static final class ChargePacket {
+        public static void encode(ChargePacket msg, PacketBuffer buf) {
+        }
+
+        public static ChargePacket decode(PacketBuffer buf) {
+            return new ChargePacket();
+        }
+
+        public static void handle(ChargePacket msg, java.util.function.Supplier<net.minecraftforge.fml.network.NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayerEntity player = ctx.get().getSender();
+                if (player != null && player.getVehicle() instanceof ToroEntity) {
+                    ((ToroEntity) player.getVehicle()).tryMountedCharge();
+                }
+            });
             ctx.get().setPacketHandled(true);
         }
     }

@@ -38,6 +38,10 @@ public enum ReputationLevel {
         return this == ALLY || this == HERO;
     }
 
+    public boolean isFriendOrBetter() {
+        return this == FRIEND || isAllyOrBetter();
+    }
+
     public static ReputationLevel fromReputation(int rep) {
         if (rep <= -1000) return VILLAIN;
         if (rep <= -100) return ENEMY;
