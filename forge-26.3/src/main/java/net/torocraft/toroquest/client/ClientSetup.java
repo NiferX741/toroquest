@@ -32,7 +32,6 @@ public final class ClientSetup {
     private static final Identifier GUARD = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/guard/guard.png");
     private static final Identifier SENTRY = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/sentry/sentry.png");
     private static final Identifier MAGE = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/mage/mage.png");
-    private static final Identifier TORO_TEX = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/toro/toro.png");
     private static final Identifier EYE_TEX = Identifier.fromNamespaceAndPath(ToroQuest.MODID, "textures/entity/monolitheye.png");
     private static final Identifier BAT = Identifier.withDefaultNamespace("textures/entity/bat.png");
     private static final Identifier SKELETON = Identifier.withDefaultNamespace("textures/entity/skeleton/skeleton.png");
@@ -60,6 +59,11 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(ToroRenderer.LAYER, ToroModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GUARD.get(), ctx -> new TqRenderer<>(ctx, GUARD));
         event.registerEntityRenderer(ModEntities.LORD.get(), ctx -> new TqRenderer<>(ctx, GUARD));
@@ -69,7 +73,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.RAINBOW_KING.get(), ctx -> new TqRenderer<>(ctx, GUARD));
         event.registerEntityRenderer(ModEntities.MAGE.get(), ctx -> new TqRenderer<>(ctx, MAGE));
         event.registerEntityRenderer(ModEntities.BAS.get(), ctx -> new TqRenderer<>(ctx, SKELETON));
-        event.registerEntityRenderer(ModEntities.TORO.get(), ctx -> new TqRenderer<>(ctx, TORO_TEX));
+        event.registerEntityRenderer(ModEntities.TORO.get(), ToroRenderer::new);
         event.registerEntityRenderer(ModEntities.MONOLITH_EYE.get(), ctx -> new TqRenderer<>(ctx, EYE_TEX));
         event.registerEntityRenderer(ModEntities.VAMPIRE_BAT.get(), ctx -> new TqRenderer<>(ctx, BAT));
         event.registerEntityRenderer(ModEntities.SHOPKEEPER.get(), ctx -> new TqRenderer<>(ctx, VILLAGER));

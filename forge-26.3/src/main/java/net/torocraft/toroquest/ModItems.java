@@ -38,7 +38,8 @@ public final class ModItems {
 
     private static final ArmorMaterial ROYAL = armor(36, new int[]{3, 6, 8, 3}, 25, 2f, "repair_diamond", EquipmentAssets.DIAMOND);
     private static final ArmorMaterial REINFORCED = armor(30, new int[]{3, 6, 8, 3}, 5, 2f, "repair_diamond", EquipmentAssets.DIAMOND);
-    private static final ArmorMaterial TORO = armor(10, new int[]{2, 5, 4, 1}, 25, 0f, "repair_toro_leather", EquipmentAssets.LEATHER);
+    private static final ResourceKey<EquipmentAsset> TORO_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(ToroQuest.MODID, "toro_armor"));
+    private static final ArmorMaterial TORO = armor(10, new int[]{2, 5, 4, 1}, 25, 0f, "repair_toro_leather", TORO_ASSET);
     private static final ArmorMaterial SAMURAI = armor(10, new int[]{3, 6, 8, 3}, 25, 0f, "repair_toro_leather", EquipmentAssets.IRON);
 
     public static final RegistryObject<Item> TORO_LEATHER = ITEMS.register("toro_leather", () -> new Item(props("toro_leather")));
